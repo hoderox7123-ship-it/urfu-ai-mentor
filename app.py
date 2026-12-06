@@ -64,7 +64,6 @@ def init_db():
 
     conn.close()
 
-    push_feedback_to_github(datetime.now().strftime('%Y-%m-%d %H:%M'), question, answer, rating)
 
 import base64, json, urllib.request
 
