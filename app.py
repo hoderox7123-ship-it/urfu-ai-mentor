@@ -24,6 +24,16 @@ DB_PATH = os.path.join(BASE_DIR, "feedback.db")
 
 INDEX_DIR = os.path.join(BASE_DIR, "faiss_index")
 
+st.markdown('''<style>
+div[data-testid="stButton"] button {
+    white-space: normal !important;
+    height: auto !important;
+    min-height: 3.4rem !important;
+    line-height: 1.35 !important;
+    padding: 0.6rem 0.8rem !important;
+}
+</style>''', unsafe_allow_html=True)
+
 st.set_page_config(
 
     page_title="ИИ-ментор по проектной деятельности УрФУ",
