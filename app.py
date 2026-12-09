@@ -78,6 +78,7 @@ def push_feedback_to_github(ts, question, answer, rating):
     except Exception:
         pass
     if not token or not repo:
+        st.session_state['gh_sync_err'] = 'Не заданы GITHUB_TOKEN или GITHUB_REPO в Secrets'
         return
     path = 'analytics/feedback_log.csv'
     url = f'https://github.com{repo}/contents/{path}'
@@ -90,19 +91,20 @@ def push_feedback_to_github(ts, question, answer, rating):
             old_text = base64.b64decode(data['content']).decode('utf-8-sig')
     except Exception:
         sha = None
-        old_text = 'created_at;question;answer_short;rating' + chr(10)
-    q_clean = question.replace(';', ',').replace(chr(10), ' ').strip()
-    a_clean = answer[:120].replace(';', ',').replace(chr(10), ' ').strip()
-    new_line = f'{ts};{q_clean};{a_clean};{rating}' + chr(10)
-    encoded = base64.b64encode((old_text + new_line).encode('utf-8-sig')).decode('utf-8')
+        old_text = 'created_at,question,answer_short,rating' + chr(10)
+    q_clean = question.replace(',', ' ').replace(';', ' ').replace(chr(10), ' ').strip()
+    a_clean = answer[:120].replace(',', ' ').replace(';', ' ').replace(chr(10), ' ').strip()
+    new_line = f'{ts},{q_clean},{a_clean},{rating}' + chr(10)
+    encoded = base64.b64encode((old_text + new_line).encode('utf-8')).decode('utf-8')
     payload = {'message': f'analytics: add {rating} feedback', 'content': encoded}
     if sha:
         payload['sha'] = sha
     put_req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='PUT')
     try:
         urllib.request.urlopen(put_req, timeout=8)
+        st.session_state['gh_sync_err'] = ''
     except Exception as e:
-        st.toast(f'GitHub sync warning: {e}')
+        st.session_state['gh_sync_err'] = f'Ошибка GitHub API: {e}'
 
 def save_feedback(question, answer, rating):
 
@@ -399,3 +401,6 @@ if prompt:
             st.session_state.messages.append({"role": "assistant", "content": ans, "question": prompt, "sources": sources})
 
             st.rerun()
+
+if st.session_state.get('gh_sync_err'):
+    st.error(st.session_state['gh_sync_err'])
