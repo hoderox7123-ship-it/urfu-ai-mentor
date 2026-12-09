@@ -1,3 +1,19 @@
+st.markdown('''<style>
+div[data-testid="stButton"] button,
+div[data-testid="stButton"] button * {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-wrap: break-word !important;
+    height: auto !important;
+}
+div[data-testid="stButton"] button {
+    min-height: 3.8rem !important;
+    line-height: 1.35 !important;
+    padding: 0.6rem 0.85rem !important;
+}
+</style>''', unsafe_allow_html=True)
+
 import os
 
 import time
@@ -23,16 +39,6 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "feedback.db")
 
 INDEX_DIR = os.path.join(BASE_DIR, "faiss_index")
-
-st.markdown('''<style>
-div[data-testid="stButton"] button {
-    white-space: normal !important;
-    height: auto !important;
-    min-height: 3.4rem !important;
-    line-height: 1.35 !important;
-    padding: 0.6rem 0.8rem !important;
-}
-</style>''', unsafe_allow_html=True)
 
 st.set_page_config(
 
