@@ -81,7 +81,7 @@ def push_feedback_to_github(ts, question, answer, rating):
         st.session_state['gh_sync_err'] = 'Не заданы GITHUB_TOKEN или GITHUB_REPO в Secrets'
         return
     path = 'analytics/feedback_log.csv'
-    url = f'https://github.com{repo}/contents/{path}'
+    url = f'https://api.github.com/repos/{repo}/contents/{path}'
     headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'urfu-ai-mentor'}
     try:
         req = urllib.request.Request(url, headers=headers)
