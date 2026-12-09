@@ -68,62 +68,51 @@ def init_db():
 import base64, json, urllib.request
 
 def push_feedback_to_github(ts, question, answer, rating):
-
     token = os.getenv("GITHUB_TOKEN", "")
-
     repo = os.getenv("GITHUB_REPO", "")
-
-    if not token or not repo:
-
-        return
-
-    path = "analytics/feedback_log.csv"
-
-    url = f"https://github.com{repo}/contents/{path}"
-
-    headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"}
-
     try:
-
-        req = urllib.request.Request(url, headers=headers)
-
-        with urllib.request.urlopen(req, timeout=5) as resp:
-
-            data = json.loads(resp.read().decode("utf-8"))
-
-            sha = data["sha"]
-
-            old_text = base64.b64decode(data["content"]).decode("utf-8-sig")
-
+        if not token and "GITHUB_TOKEN" in st.secrets:
+            token = st.secrets["GITHUB_TOKEN"]
+        if not repo and "GITHUB_REPO" in st.secrets:
+            repo = st.secrets["GITHUB_REPO"]
     except Exception:
-
+        pass
+    if not token or not repo:
+        return
+    path = "analytics/feedback_log.csv"
+    url = f"https://github.com{repo}/contents/{path}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "urfu-ai-mentor"
+    }
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            sha = data["sha"]
+            old_text = base64.b64decode(data["content"]).decode("utf-8-sig")
+    except Exception:
         sha = None
+        old_text = "created_at;question;answer_short;rating
+"
 
-        old_text = "created_at;question;answer_short;rating\n"
-
-    q_clean = question.replace(";", ",").replace("\n", " ").strip()
-
-    a_clean = answer[:120].replace(";", ",").replace("\n", " ").strip()
-
-    new_line = f"{ts};{q_clean};{a_clean};{rating}\n"
-
+    q_clean = question.replace(";", ",").replace("
+", " ").strip()
+    a_clean = answer[:120].replace(";", ",").replace("
+", " ").strip()
+    new_line = f"{ts};{q_clean};{a_clean};{rating}
+"
     encoded = base64.b64encode((old_text + new_line).encode("utf-8-sig")).decode("utf-8")
 
     payload = {"message": f"analytics: add {rating} feedback", "content": encoded}
-
     if sha:
-
         payload["sha"] = sha
-
     put_req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="PUT")
-
     try:
-
-        urllib.request.urlopen(put_req, timeout=5)
-
-    except Exception:
-
-        pass
+        urllib.request.urlopen(put_req, timeout=8)
+    except Exception as e:
+        st.toast(f"GitHub sync warning: {e}")
 
 def save_feedback(question, answer, rating):
 
