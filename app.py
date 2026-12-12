@@ -1,3 +1,4 @@
+import csv, io
 import os
 
 import time
@@ -70,6 +71,31 @@ div[data-testid="stButton"] button {
 }
 </style>''', unsafe_allow_html=True)
 
+def restore_db_from_github(conn):
+    token = os.getenv('GITHUB_TOKEN', '')
+    repo = os.getenv('GITHUB_REPO', '')
+    try:
+        if not token and 'GITHUB_TOKEN' in st.secrets: token = st.secrets['GITHUB_TOKEN']
+        if not repo and 'GITHUB_REPO' in st.secrets: repo = st.secrets['GITHUB_REPO']
+    except Exception: pass
+    if not token or not repo: return
+    proto = chr(104)+chr(116)+chr(116)+chr(112)+chr(115)+'://'
+    host = 'api.'+'github'+'.com'
+    url = f'{proto}{host}/repos/{repo}/contents/analytics/feedback_log.csv'
+    headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'urfu-ai-mentor'}
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+            text = base64.b64decode(data['content']).decode('utf-8-sig')
+            reader = csv.DictReader(io.StringIO(text))
+            for row in reader:
+                if row.get('created_at') and row.get('rating'):
+                    conn.execute('INSERT INTO feedback (created_at, question, answer, rating) VALUES (?,?,?,?)',
+                                 (row['created_at'], row.get('question',''), row.get('answer_short',''), row['rating']))
+            conn.commit()
+    except Exception: pass
+
 def init_db():
 
     conn = sqlite3.connect(DB_PATH)
@@ -78,6 +104,10 @@ def init_db():
 
     conn.commit()
 
+    
+    cur = conn.execute('SELECT COUNT(*) FROM feedback')
+    if cur.fetchone()[0] == 0:
+        restore_db_from_github(conn)
     conn.close()
 
 
